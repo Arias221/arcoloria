@@ -411,6 +411,22 @@
     return rpc('admin_copiar_capitulo', { p_origen: servidor, p_destino: destino, p_id: id, p_con_misiones: conMisiones !== false });
   }
 
+  /* ---------- pruebas de misiones (administradores y probadores vinculados) ---------- */
+  async function pruebasListar() {
+    var r = await rpc('pruebas_listar', { p_servidor: servidor });
+    if (!r || r.ok === false) return { ok: false, permitido: !!(r && r.permitido), misiones: [], motivo: r && r.motivo };
+    return r;
+  }
+  async function esProbador() {
+    if (!(await sesionActual())) return false;
+    var r = await rpc('es_probador', { p_servidor: servidor });
+    return r === true;
+  }
+  async function borrarPruebas(misionId) {
+    var no = await exigirAdmin(); if (no) return no;
+    return rpc('admin_borrar_pruebas', { p_servidor: servidor, p_mision: misionId || null });
+  }
+
   /* Ya no hay datos simulados; se deja para que nada falle si alguien la llama. */
   function reiniciarDatosSimulados() { console.info('[Misiones] La página ya usa la base de datos real.'); }
 
@@ -426,6 +442,7 @@
     guardarNpc: guardarNpc, eliminarNpc: eliminarNpc, guardarConfiguracion: guardarConfiguracion,
     copiarMision: copiarMision, copiarCapitulo: copiarCapitulo,
     listarEstrellas: listarEstrellas, guardarEstrella: guardarEstrella, eliminarEstrella: eliminarEstrella, enlazarEstrella: enlazarEstrella,
+    pruebasListar: pruebasListar, esProbador: esProbador, borrarPruebas: borrarPruebas,
     reiniciarDatosSimulados: reiniciarDatosSimulados
   };
 })();

@@ -128,7 +128,9 @@
     var total = 0, encendidas = 0;
     datos.constelaciones.forEach(function (x) { total += x.total; encendidas += x.encendidas; });
 
-    var debajo = datos.revision
+    var debajo = datos.probador
+      ? '<div class="aviso-cielo revision">' + ic('ojo') + '<span><b>Modo probador.</b> Puedes leer todo el cuento para revisar las misiones. Los jugadores lo van abriendo estrella por estrella.</span><a class="boton sec peq" href="#pruebas">Ver pruebas</a></div>'
+      : datos.revision
       ? '<div class="aviso-cielo revision">' + ic('ojo') + '<span><b>Modo revisión.</b> Puedes leer todo el cuento. Los jugadores lo van abriendo estrella por estrella.</span><button class="boton sec peq" type="button" id="salir-revision">Salir del modo revisión</button></div>'
       : datos.vinculado
         ? '<p class="progreso-cielo">' + ic('destello') + '<span>Llevas <b>' + encendidas + '</b> de ' + total + ' estrellas encendidas.</span></p>'

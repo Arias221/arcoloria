@@ -153,7 +153,7 @@
   }
 
   /* =================== estructura =================== */
-  var PESTANAS = [['panel', 'panel', 'Panel'], ['misiones', 'pergamino', 'Misiones'], ['capitulos', 'libro', 'Capítulos'], ['npcs', 'grupo', 'NPCs'], ['config', 'ajustes', 'Configuración']];
+  var PESTANAS = [['panel', 'panel', 'Panel'], ['misiones', 'pergamino', 'Misiones'], ['capitulos', 'libro', 'Capítulos'], ['npcs', 'grupo', 'NPCs'], ['pruebas', 'buscar', 'Pruebas'], ['config', 'ajustes', 'Configuración']];
   function pintar() {
     raiz.innerHTML = '<div class="admin-layout"><nav class="admin-tabs" aria-label="Secciones">' +
       PESTANAS.map(function (p) { return '<button type="button" data-tab="' + p[0] + '"' + (pestana === p[0] ? ' class="activo" aria-current="page"' : '') + '>' + ic(p[1]) + p[2] + '</button>'; }).join('') +
@@ -170,6 +170,7 @@
     else if (pestana === 'capitulos') pintarCapitulos(c);
     else if (pestana === 'npcs') pintarNpcs(c);
     else if (pestana === 'config') pintarConfig(c);
+    else if (pestana === 'pruebas') window.Pruebas.pintar(c, { admin: true, titulo: titulo('Modo prueba', 'Pruebas', 'Lo que encontraron los probadores en el juego: la revisión automática y las pruebas hechas a mano.'), editar: function (id) { if (datos.misiones.some(function (m) { return m.id === id; })) abrirFormMision(id); else aviso('Esa misión ya no existe.', 'error'); } });
     else pintarPanel(c);
   }
   function titulo(runa, texto, extra) { return '<div class="titulo-seccion" style="text-align:left;margin-top:4px"><span class="runa">' + runa + ' · ' + esc(D.nombreServidor()) + '</span><h2>' + texto + '</h2>' + (extra ? '<p style="margin-left:0">' + extra + '</p>' : '') + '</div>'; }
@@ -278,6 +279,7 @@
     if (esHist) m.repeticion = 'una_vez';
     var otras = datos.misiones.filter(function (x) { return x.id !== (form.idOriginal || m.id); });
     c.innerHTML = titulo(form.idOriginal ? 'Editar misión' : 'Nueva misión', esc(m.titulo || 'Misión sin título')) +
+      '<div id="f-pruebas"></div>' +
       '<form id="f-mision" novalidate>' +
       '<section class="perg"><div class="bloque" style="margin-top:0"><h3>Datos generales</h3><div class="rejilla">' +
         '<div class="rejilla r2">' + campo('Id', '<input type="text" data-m="id" value="' + esc(m.id) + '" placeholder="cazador_ghasts" autocapitalize="off" spellcheck="false">', 'Minúsculas, números y guion bajo. Es el nombre interno.', 'id') +
@@ -322,6 +324,7 @@
     f.addEventListener('change', alCambiar);
     f.addEventListener('click', alClic);
     f.addEventListener('submit', guardarFormMision);
+    if (form.idOriginal) window.Pruebas.bloqueMision(document.getElementById('f-pruebas'), form.idOriginal);
     document.getElementById('f-cancelar').addEventListener('click', function () { if (confirmar('¿Descartar los cambios de esta misión?')) { form = null; pintar(); } });
     document.getElementById('o-agregar').addEventListener('click', function () {
       form.objetivos.push({ tipo: 'matar', objetivo: 'minecraft:', cantidad: 1, descripcion: '', condiciones: {} });

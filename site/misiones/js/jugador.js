@@ -51,7 +51,7 @@
   }
   async function navegar() {
     var r = ruta();
-    var activa = r.nombre === 'mision' ? 'misiones' : r.nombre;
+    var activa = r.nombre === 'mision' ? 'misiones' : r.nombre === 'pruebas' ? 'aventura' : r.nombre;
     document.querySelectorAll('[data-ruta]').forEach(function (a) {
       var on = a.dataset.ruta === activa;
       a.classList.toggle('activo', on);
@@ -64,6 +64,7 @@
       else if (r.nombre === 'mision') await verMision(d, r.id);
       else if (r.nombre === 'cronicas') await window.Cronicas.ver(d, r.id, { antigua: verCronicasAntigua, recargar: async function () { cache = null; await cargar(true); navegar(); } });
       else if (r.nombre === 'aventura') await verAventura(d);
+      else if (r.nombre === 'pruebas') await verPruebas(d);
       else verInicio(d);
     } catch (e) {
       console.error(e);
@@ -239,11 +240,30 @@
         (completadas.length ? '<div class="lista-mini">' + completadas.map(function (m) { return mini(m, d, false); }).join('') + '</div>' : '<p class="vacio">Aún no completas ninguna misión.</p>') + '</div></section>' +
       '<section class="perg entrar"><div class="perg-brillo"></div><div class="bloque" style="margin-top:0"><h3>Capítulos alcanzados</h3>' +
         (caps.length ? '<div class="lista-mini">' + caps.map(function (c) { return '<a class="mini-mision" href="#cronicas" style="text-decoration:none"><div class="cab"><span class="orden-num" style="width:36px;height:36px;font-size:.9rem">' + c.orden + '</span><b>' + esc(c.titulo) + '</b>' + ic('libro') + '</div></a>'; }).join('') + '</div>' : '<p class="vacio">Completa las misiones de historia para escribir tu primer capítulo.</p>') + '</div></section>' +
+      '<div id="aventura-probador"></div>' +
       '<div class="acciones" style="justify-content:center"><button class="boton peligro" type="button" id="desvincular">' + ic('salir') + 'Desvincular cuenta</button></div>';
+    // Solo los probadores (etiqueta «probador» en el juego) ven el acceso a las pruebas
+    D.esProbador().then(function (si) {
+      var caja = document.getElementById('aventura-probador');
+      if (!si || !caja) return;
+      caja.innerHTML = '<section class="perg entrar"><div class="perg-brillo"></div><div class="bloque" style="margin-top:0"><h3>' + ic('buscar') + 'Eres probador</h3>' +
+        '<p style="color:var(--tinta-suave)">Mira qué misiones ya se probaron, cuáles tienen fallas y por qué. En el juego, abre <b>/misiones</b> y elige <b>Modo prueba</b>.</p>' +
+        '<div class="acciones"><a class="boton" href="#pruebas">' + ic('buscar') + 'Ver pruebas</a><a class="boton sec" href="#cronicas">' + ic('libro') + 'Leer todo el cuento</a></div></div></section>';
+    });
     document.getElementById('desvincular').addEventListener('click', async function () {
       if (!window.confirm('¿Desvincular tu cuenta de ' + D.nombreServidor() + ' en este dispositivo? Tu progreso en el juego no se pierde.')) return;
       await D.cerrarSesionJugador(); C.toast('Cuenta desvinculada.'); await cargar(true); navegar();
     });
+  }
+  /* ---------- Pruebas (solo probadores vinculados) ---------- */
+  async function verPruebas(d) {
+    if (!d.sesion) { location.hash = '#aventura'; return; }
+    if (!(await D.esProbador())) {
+      vista.innerHTML = '<section class="perg entrar"><p class="vacio">Esta sección es solo para probadores. Si te dieron el permiso, vuelve a entrar al servidor para que se active.</p><div class="acciones" style="justify-content:center"><a class="boton sec" href="#aventura">Volver a Mi aventura</a></div></section>';
+      return;
+    }
+    vista.innerHTML = '<div id="pr-raiz"></div>';
+    await window.Pruebas.pintar(document.getElementById('pr-raiz'), { admin: false, titulo: '<a class="volver" href="#aventura">' + ic('izq') + 'Mi aventura</a><div class="titulo-seccion entrar"><span class="runa">Modo probador · ' + esc(D.nombreServidor()) + '</span><h2>Pruebas de misiones</h2><p>Lo que encontraron los probadores. Al terminar una prueba en el juego, toca «Actualizar».</p></div>' });
   }
   function mini(m, d, conBarras) {
     var p = d.porMision[m.id], e = C.estadoMision(m, d);
