@@ -14,6 +14,7 @@
     shield: '<path d="M12 2.8l7.5 3v5.5c0 4.6-3.1 8.3-7.5 10-4.4-1.7-7.5-5.4-7.5-10V5.8l7.5-3z"/><path d="M8.8 12.1l2.2 2.2 4.3-4.4"/>',
     cube: '<path d="M12 2.8l8 4.5v9.4l-8 4.5-8-4.5V7.3l8-4.5z"/><path d="M4 7.3l8 4.5 8-4.5"/><path d="M12 11.8v9.4"/>',
     quest: '<path d="M7 4.5h10.5a2.5 2.5 0 0 1 0 5H17v8a2.5 2.5 0 0 1-2.5 2.5H6"/><path d="M7 4.5A2.5 2.5 0 0 0 4.5 7v1.5H7M7 4.5v13a2.5 2.5 0 0 1-2.5 2.5"/><path d="M11.5 10.5l.9 1.9 2.1.3-1.5 1.5.4 2.1-1.9-1-1.9 1 .4-2.1-1.5-1.5 2.1-.3z"/>',
+    gem: '<path d="M12 2.8l6.2 6.4L12 21.2 5.8 9.2 12 2.8z"/><path d="M5.8 9.2h12.4"/><path d="M12 2.8L9.4 9.2 12 21.2l2.6-12"/>',
     close: '<path d="M6 6l12 12M18 6L6 18"/>'
   };
   var DISCORD = '<path fill="currentColor" d="M19.3 5.4A16.6 16.6 0 0 0 15.2 4l-.5 1a15.4 15.4 0 0 0-5.4 0L8.8 4a16.5 16.5 0 0 0-4.1 1.4C2.1 9.2 1.4 13 1.7 16.7a16.7 16.7 0 0 0 5 2.6l1.1-1.7a10.8 10.8 0 0 1-1.7-.8l.4-.3a11.9 11.9 0 0 0 11 0l.4.3c-.5.3-1.1.6-1.7.8l1.1 1.7a16.6 16.6 0 0 0 5-2.6c.4-4.3-.7-8.1-3-11.3zM8.7 14.5c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2zm6.6 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2z"/>';
@@ -49,7 +50,7 @@
     '.arcm-links a:hover{background-color:rgba(255,236,220,.16);transform:rotate(-1.2deg);color:#FFD7AE}' +
     '.arcm-links a.active{background:linear-gradient(180deg,rgba(244,186,128,.42),rgba(160,96,60,.36));border-color:rgba(250,205,160,.5);box-shadow:0 0 18px rgba(240,180,120,.3),inset 2px 2px 5px -2px rgba(255,255,255,.45);color:#FFE9CF}' +
     '.arcm.open .arcm-links a{animation:arcmIn .45s cubic-bezier(.34,1.56,.64,1) both}' +
-    '.arcm.open .arcm-links a:nth-child(2){animation-delay:.05s}.arcm.open .arcm-links a:nth-child(3){animation-delay:.1s}.arcm.open .arcm-links a:nth-child(4){animation-delay:.15s}' +
+    '.arcm.open .arcm-links a:nth-child(2){animation-delay:.05s}.arcm.open .arcm-links a:nth-child(3){animation-delay:.1s}.arcm.open .arcm-links a:nth-child(4){animation-delay:.15s}.arcm.open .arcm-links a:nth-child(5){animation-delay:.2s}' +
     '@keyframes arcmIn{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}' +
     '.arcm-soc{display:grid;gap:8px;margin-top:18px;padding-top:16px;border-top:1px solid rgba(255,222,200,.26)}' +
     '.arcm-soc a{display:flex;align-items:center;gap:12px;padding:11px 16px;border-radius:999px;text-decoration:none;color:#fff;font-weight:700}' +
@@ -79,6 +80,7 @@
         '<a href="/">' + ic(P.home) + '<span>Inicio</span></a>' +
         '<a href="/#resumen">' + ic(P.shield) + '<span>Reglas</span></a>' +
         '<a href="/#addons">' + ic(P.cube) + '<span>Addons</span></a>' +
+        '<a href="/#mercado">' + ic(P.gem) + '<span>Mercado de Amatista</span></a>' +
         '<a href="/misiones/"' + (enMisiones ? ' class="active" aria-current="page"' : '') + '>' + ic(P.quest) + '<span>Misiones</span></a>' +
       '</nav>' +
       '<div class="arcm-soc">' +
