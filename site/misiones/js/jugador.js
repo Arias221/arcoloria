@@ -30,10 +30,10 @@
   async function cargar(forzar) {
     if (cache && !forzar) return cache;
     pintarSelector(await D.listarServidores());
-    var r = await Promise.all([D.obtenerConfiguracion(), D.listarNpcs(), D.listarCapitulos(), D.listarMisiones(), D.estadoSesionJugador()]);
+    var r = await Promise.all([D.obtenerConfiguracion(), D.listarNpcs(), D.listarCapitulos(), D.listarMisiones(), D.estadoSesionJugador(), D.listarCircuitos()]);
     var sesion = r[4];
     var progreso = sesion ? await D.miProgreso() : [];
-    cache = C.contexto({ config: r[0], npcs: r[1], capitulos: r[2], misiones: r[3], sesion: sesion, progreso: progreso });
+    cache = C.contexto({ config: r[0], npcs: r[1], capitulos: r[2], misiones: r[3], sesion: sesion, progreso: progreso, circuitos: r[5] });
     pintarSesion();
     return cache;
   }
@@ -90,7 +90,7 @@
       '<section class="perg entrar" style="margin-top:34px"><div class="perg-brillo"></div><span class="runa">Cómo funciona</span>' +
         '<ol class="pasos-inicio">' +
           '<li><span>En el juego escribe <b>/misiones</b> y elige «Vincular con la página» para obtener tu código.</span></li>' +
-          '<li><span>Mira aquí las misiones. En el juego, escribe <b>/misiones</b> para ver las disponibles y dónde está cada NPC; tócalo para aceptarla. Las de <b>historia</b> cuentan la leyenda del reino; las <b>independientes</b> se pueden repetir.</span></li>' +
+          '<li><span>Mira aquí las misiones. En el juego, escribe <b>/misiones</b> para ver las disponibles y dónde está cada NPC; tócalo para aceptarla. Las de <b>historia</b> cuentan la leyenda del reino; las <b>independientes</b> se pueden repetir; los <b>desafíos</b> son pruebas especiales.</span></li>' +
           '<li><span>Juega con normalidad: tu avance se guarda solo mientras cumples los objetivos.</span></li>' +
           '<li><span>Al terminar, vuelve con ese NPC y entrégala para recibir tu recompensa (las que no piden NPC se entregan con <b>/misiones</b>). Si es de historia, se desbloquea su capítulo en las Crónicas.</span></li>' +
         '</ol></section>';
@@ -105,7 +105,7 @@
     vista.innerHTML =
       '<div class="titulo-seccion entrar"><span class="runa">Tablón del gremio</span><h2>Misiones</h2><p>Toca una misión para ver qué tienes que hacer y qué ganas.</p></div>' +
       '<div class="filtros" role="toolbar" aria-label="Filtrar misiones">' +
-        ['todas:Todas', 'historia:Historia', 'independiente:Independientes'].concat(d.sesion ? ['disponibles:Disponibles para mí'] : []).map(function (x) { var p = x.split(':'); return '<button type="button" class="filtro' + (filtro.tipo === p[0] ? ' activo' : '') + '" data-filtro="' + p[0] + '">' + p[1] + '</button>'; }).join('') +
+        ['todas:Todas', 'historia:Historia', 'independiente:Independientes'].concat(d.misiones.some(function (m) { return m.activa && m.categoria === 'desafio'; }) ? ['desafio:Desafíos'] : []).concat(d.sesion ? ['disponibles:Disponibles para mí'] : []).map(function (x) { var p = x.split(':'); return '<button type="button" class="filtro' + (filtro.tipo === p[0] ? ' activo' : '') + '" data-filtro="' + p[0] + '">' + p[1] + '</button>'; }).join('') +
         '<select class="filtro" id="filtro-npc" aria-label="Filtrar por NPC"><option value="">Todos los NPC</option>' + npcsUsados.map(function (n) { return '<option value="' + esc(n.id) + '"' + (filtro.npc === n.id ? ' selected' : '') + '>' + esc(n.nombre) + '</option>'; }).join('') + '</select>' +
       '</div><div class="lista-misiones" id="lista"></div>';
     pintarLista(d);
@@ -120,13 +120,15 @@
       if (!m.activa) return false;
       if (filtro.tipo === 'historia' && m.categoria !== 'historia') return false;
       if (filtro.tipo === 'independiente' && m.categoria !== 'independiente') return false;
+      if (filtro.tipo === 'desafio' && m.categoria !== 'desafio') return false;
       if (filtro.tipo === 'disponibles' && C.estadoMision(m, d).clave !== 'disponible') return false;
       if (filtro.npc) { var n = C.npcDe(m, d); if (!n || n.id !== filtro.npc) return false; }
       return true;
     }).sort(function (a, b) {
       var ea = orden[C.estadoMision(a, d).clave] || 0, eb = orden[C.estadoMision(b, d).clave] || 0;
       if (ea !== eb) return ea - eb;
-      if (a.categoria !== b.categoria) return a.categoria === 'historia' ? -1 : 1;
+      var rango = { historia: 0, desafio: 1, independiente: 2 };
+      if (a.categoria !== b.categoria) return (rango[a.categoria] || 0) - (rango[b.categoria] || 0);
       var ca = d.capitulos.find(function (c) { return c.id === a.capitulo_id; }), cb = d.capitulos.find(function (c) { return c.id === b.capitulo_id; });
       return ((ca ? ca.orden : 0) - (cb ? cb.orden : 0)) || (a.orden - b.orden);
     });
@@ -268,7 +270,7 @@
   function mini(m, d, conBarras) {
     var p = d.porMision[m.id], e = C.estadoMision(m, d);
     return '<div class="mini-mision" data-mision="' + esc(m.id) + '" tabindex="0" role="link"><div class="cab">' + C.imgIcono(m.icono, '') + '<b>' + esc(m.titulo) + '</b>' + C.etiquetaEstado(e) + '</div>' +
-      (conBarras ? C.barras(m, p) : (p && p.veces_completada > 1 ? '<small style="color:var(--tinta-suave)">Completada ' + p.veces_completada + ' veces</small>' : '')) + '</div>';
+      (conBarras ? C.barras(m, p, d) : (p && p.veces_completada > 1 ? '<small style="color:var(--tinta-suave)">Completada ' + p.veces_completada + ' veces</small>' : '')) + '</div>';
   }
 
   C.iniciarChispas();

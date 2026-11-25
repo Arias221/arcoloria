@@ -19,7 +19,7 @@
     matar: 'Matar', romper: 'Romper bloque', colocar: 'Colocar bloque', usar: 'Usar ítem', interactuar: 'Interactuar', consumir: 'Comer o beber',
     obtener: 'Tener en el inventario', vestir: 'Ponerse (armadura)', visitar: 'Visitar un bioma o lugar', dormir: 'Dormir',
     escoltar: 'Llevar una criatura', criar: 'Criar (que nazca un bebé)', viajar: 'Viajar a una dimensión', recorrer: 'Recorrer distancia',
-    guardar: 'Guardar en un cofre', construir: 'Construir (contar bloques)', apagar: 'Apagar lava con agua'
+    guardar: 'Guardar en un cofre', construir: 'Construir (contar bloques)', apagar: 'Apagar lava con agua', cruzar_aros: 'Cruzar aros (prueba de vuelo)', parkour: 'Completar parkour (addon SRC Parkour)'
   };
   // Qué va en el campo «Qué» según el tipo
   var AYUDA_TIPO = {
@@ -30,7 +30,9 @@
     escoltar: ['minecraft:sheep', 'La criatura que debe ir contigo.'], criar: ['minecraft:fox', 'La criatura que debe nacer cerca.'],
     viajar: ['end', 'overworld, nether o end.'], recorrer: ['minecraft:boat', 'a_pie, * (como sea) o el vehículo: minecraft:boat, minecraft:minecart, minecraft:horse. La cantidad son bloques.'],
     guardar: ['minecraft:gold_ingot', 'El ítem que debe quedar en el cofre.'], construir: ['minecraft:sandstone', 'El bloque que se cuenta alrededor del lugar.'],
-    apagar: ['minecraft:lava', 'Siempre minecraft:lava.']
+    apagar: ['minecraft:lava', 'Siempre minecraft:lava.'],
+    cruzar_aros: ['alas', 'El nombre del circuito (pestaña Circuitos). Cantidad: 1.'],
+    parkour: ['alas', 'El grupo de pistas del addon de parkour (las pistas alas1, alas2… cuentan como «alas»). Cantidad: 1.']
   };
   var REPETICION = { una_vez: 'Una sola vez', por_dia: 'Varias veces al día', cada_horas: 'Cada cierto número de horas' };
   var SI_NO = ['bajo_agua', 'agachado', 'en_llamas', 'en_aire', 'sin_armadura', 'sin_dano', 'cielo_abierto', 'sin_vehiculo', 'sin_placa',
@@ -55,7 +57,7 @@
     ['efecto_reciente', 'Tuvo un efecto hace poco'], ['sin_vehiculo', 'Sin vehículo'], ['sin_placa', 'Sin pisar placas de presión'],
     ['radio', 'Radio (llevar / construir)'], ['ranura', 'Ranura de armadura'], ['tenido', 'Armadura teñida'],
     ['distintas', 'Cada vez distinta'], ['dias_distintos', 'Una vez por día'], ['dias_seguidos', 'Días seguidos'],
-    ['fijar', 'Queda cumplido al lograrlo'], ['no_quitar', 'No quitar objetos al entregar']
+    ['fijar', 'Queda cumplido al lograrlo'], ['no_quitar', 'No quitar objetos al entregar'], ['con_objeto', 'Llevando en el inventario']
   ];
   var NOMBRE_COND = {}; CONDICIONES.forEach(function (c) { NOMBRE_COND[c[0]] = c[1]; });
   var DEF_COND = {
@@ -67,7 +69,7 @@
     cerca_lugar: { lugar: 'planeta', radio: 10 }, marca_lugar: 'planeta', cerca_bloque: { bloque: 'minecraft:bell', radio: 5 }, encima_de: 'minecraft:grass_block',
     cielo_abierto: true, lejos_origen: { tipo: 'encima', valor: 1000 }, nombre: '', npc: '', desde_dimension: 'end', pocion: 'invisibility',
     efecto_reciente: { id: 'poison', segundos: 30 }, sin_vehiculo: true, sin_placa: true, radio: 5, ranura: 'helmet', tenido: true,
-    distintas: true, dias_distintos: true, dias_seguidos: true, fijar: true, no_quitar: true
+    distintas: true, dias_distintos: true, dias_seguidos: true, fijar: true, no_quitar: true, con_objeto: 'minecraft:elytra'
   };
   var POCIONES = { night_vision: 'Visión nocturna', invisibility: 'Invisibilidad', fire_resistance: 'Resistencia al fuego', water_breathing: 'Respiración acuática',
     regeneration: 'Regeneración', slow_falling: 'Caída lenta', swiftness: 'Velocidad', strength: 'Fuerza', healing: 'Curación', leaping: 'Salto', water: 'Agua' };
@@ -90,8 +92,8 @@
   var selector = document.getElementById('selector-servidor');
   async function recargar() {
     var servidores = await D.listarServidores();
-    var r = await Promise.all([D.obtenerConfiguracion(), D.listarNpcs(), D.listarCapitulos(), D.listarMisiones(), D.listarEstrellas()]);
-    datos = { config: r[0], npcs: r[1], capitulos: r[2], misiones: r[3], estrellas: r[4], servidores: servidores };
+    var r = await Promise.all([D.obtenerConfiguracion(), D.listarNpcs(), D.listarCapitulos(), D.listarMisiones(), D.listarEstrellas(), D.listarCircuitos()]);
+    datos = { config: r[0], npcs: r[1], capitulos: r[2], misiones: r[3], estrellas: r[4], circuitos: r[5], servidores: servidores };
     var html = C.selectorServidor(servidores, D.servidorActual());
     selector.innerHTML = html; selector.hidden = !html;
   }
@@ -153,7 +155,7 @@
   }
 
   /* =================== estructura =================== */
-  var PESTANAS = [['panel', 'panel', 'Panel'], ['misiones', 'pergamino', 'Misiones'], ['capitulos', 'libro', 'Capítulos'], ['npcs', 'grupo', 'NPCs'], ['pruebas', 'buscar', 'Pruebas'], ['config', 'ajustes', 'Configuración']];
+  var PESTANAS = [['panel', 'panel', 'Panel'], ['misiones', 'pergamino', 'Misiones'], ['capitulos', 'libro', 'Capítulos'], ['npcs', 'grupo', 'NPCs'], ['circuitos', 'aro', 'Circuitos'], ['pruebas', 'buscar', 'Pruebas'], ['config', 'ajustes', 'Configuración']];
   function pintar() {
     raiz.innerHTML = '<div class="admin-layout"><nav class="admin-tabs" aria-label="Secciones">' +
       PESTANAS.map(function (p) { return '<button type="button" data-tab="' + p[0] + '"' + (pestana === p[0] ? ' class="activo" aria-current="page"' : '') + '>' + ic(p[1]) + p[2] + '</button>'; }).join('') +
@@ -170,6 +172,7 @@
     else if (pestana === 'capitulos') pintarCapitulos(c);
     else if (pestana === 'npcs') pintarNpcs(c);
     else if (pestana === 'config') pintarConfig(c);
+    else if (pestana === 'circuitos') pintarCircuitos(c);
     else if (pestana === 'pruebas') window.Pruebas.pintar(c, { admin: true, titulo: titulo('Modo prueba', 'Pruebas', 'Lo que encontraron los probadores en el juego: la revisión automática y las pruebas hechas a mano.'), editar: function (id) { if (datos.misiones.some(function (m) { return m.id === id; })) abrirFormMision(id); else aviso('Esa misión ya no existe.', 'error'); } });
     else pintarPanel(c);
   }
@@ -196,7 +199,7 @@
     c.innerHTML = titulo('Tablón del gremio', 'Misiones') +
       '<div class="barra-herr"><input class="entrada" type="search" id="b-texto" placeholder="Buscar por título o id…" value="' + esc(busqueda.texto) + '" aria-label="Buscar misiones">' +
         '<button class="boton" type="button" id="m-nueva">' + ic('mas') + 'Crear misión</button></div>' +
-      '<div class="filtros"><select class="filtro" id="b-cat" aria-label="Categoría"><option value="">Todas las categorías</option><option value="historia"' + (busqueda.categoria === 'historia' ? ' selected' : '') + '>Historia</option><option value="independiente"' + (busqueda.categoria === 'independiente' ? ' selected' : '') + '>Independientes</option></select>' +
+      '<div class="filtros"><select class="filtro" id="b-cat" aria-label="Categoría"><option value="">Todas las categorías</option><option value="historia"' + (busqueda.categoria === 'historia' ? ' selected' : '') + '>Historia</option><option value="independiente"' + (busqueda.categoria === 'independiente' ? ' selected' : '') + '>Independientes</option><option value="desafio"' + (busqueda.categoria === 'desafio' ? ' selected' : '') + '>Desafíos</option></select>' +
         '<select class="filtro" id="b-estado" aria-label="Estado"><option value="">Activas e inactivas</option><option value="1"' + (busqueda.estado === '1' ? ' selected' : '') + '>Solo activas</option><option value="0"' + (busqueda.estado === '0' ? ' selected' : '') + '>Solo inactivas</option></select>' +
         '<select class="filtro" id="b-npc" aria-label="NPC"><option value="">Todos los NPC</option>' + datos.npcs.map(function (n) { return '<option value="' + esc(n.id) + '"' + (busqueda.npc === n.id ? ' selected' : '') + '>' + esc(n.nombre) + '</option>'; }).join('') + '</select></div>' +
       '<div class="lista-admin" id="m-lista"></div>';
@@ -211,7 +214,7 @@
       });
       document.getElementById('m-lista').innerHTML = lista.length ? lista.map(function (m) {
         var cap = datos.capitulos.find(function (x) { return x.id === m.capitulo_id; });
-        return '<div class="fila-admin">' + C.imgIcono(m.icono, '') + '<div><b>' + esc(m.titulo) + '</b><small>' + esc(m.id) + ' · ' + (m.categoria === 'historia' ? 'Historia' + (cap ? ' · cap. ' + cap.orden : '') : 'Independiente') + ' · ' + m.objetivos.length + (m.objetivos.length === 1 ? ' objetivo' : ' objetivos') + (m.activa ? '' : ' · <span style="color:var(--rojo)">inactiva</span>') + '</small></div>' +
+        return '<div class="fila-admin">' + C.imgIcono(m.icono, '') + '<div><b>' + esc(m.titulo) + '</b><small>' + esc(m.id) + ' · ' + (m.categoria === 'historia' ? 'Historia' + (cap ? ' · cap. ' + cap.orden : '') : m.categoria === 'desafio' ? 'Desafío' : 'Independiente') + ' · ' + m.objetivos.length + (m.objetivos.length === 1 ? ' objetivo' : ' objetivos') + (m.activa ? '' : ' · <span style="color:var(--rojo)">inactiva</span>') + '</small></div>' +
           '<div class="botones"><button class="boton sec peq" type="button" data-editar="' + esc(m.id) + '">' + ic('editar') + 'Editar</button><button class="boton sec peq" type="button" data-duplicar="' + esc(m.id) + '">' + ic('copiar') + 'Duplicar</button>' + botonesCopiar('copiar', m.id) + '<button class="boton peligro peq" type="button" data-eliminar="' + esc(m.id) + '">' + ic('basura') + 'Eliminar</button></div></div>';
       }).join('') : '<section class="perg"><p class="vacio">No hay misiones con esos filtros.</p></section>';
     }
@@ -287,7 +290,7 @@
         campo('Descripción', '<textarea data-m="descripcion" placeholder="Qué tiene que hacer el jugador y por qué…">' + esc(m.descripcion) + '</textarea>', 'La lee el jugador. Sin términos técnicos.') +
         '<div class="rejilla r2">' + campo('Ícono', '<input type="text" data-m="icono" value="' + esc(m.icono) + '" placeholder="textures/items/ghast_tear" spellcheck="false">', 'Ruta de la textura del ítem.') +
           '<div class="campo"><span>Vista del ícono</span><div style="display:flex;align-items:center;gap:10px" id="icono-prev">' + C.imgIcono(m.icono, '') + '</div></div></div>' +
-        '<div class="rejilla r3">' + campo('Categoría', '<select data-m="categoria"><option value="independiente"' + (!esHist ? ' selected' : '') + '>Independiente</option><option value="historia"' + (esHist ? ' selected' : '') + '>Historia</option></select>') +
+        '<div class="rejilla r3">' + campo('Categoría', '<select data-m="categoria"><option value="independiente"' + (m.categoria === 'independiente' ? ' selected' : '') + '>Independiente</option><option value="historia"' + (esHist ? ' selected' : '') + '>Historia</option><option value="desafio"' + (m.categoria === 'desafio' ? ' selected' : '') + '>Desafío</option></select>', m.categoria === 'desafio' ? 'Los desafíos no cuentan en el límite de independientes.' : '') +
           (esHist ? campo('Capítulo', '<select data-m="capitulo_id">' + datos.capitulos.map(function (x) { return '<option value="' + esc(x.id) + '"' + (m.capitulo_id === x.id ? ' selected' : '') + '>' + x.orden + '. ' + esc(x.titulo) + '</option>'; }).join('') + '</select>', '', 'capitulo_id') +
             campo('Orden en el capítulo', '<input type="number" min="1" step="1" data-m="orden" value="' + esc(m.orden) + '">') : '') +
           campo('NPC que la entrega', '<select data-m="npc_id"><option value="">Automático (' + (esHist ? 'el del capítulo o el principal' : 'el principal') + ')</option>' + datos.npcs.map(function (n) { return '<option value="' + esc(n.id) + '"' + (m.npc_id === n.id ? ' selected' : '') + '>' + esc(n.nombre) + '</option>'; }).join('') + '</select>') +
@@ -397,6 +400,7 @@
       case 'pocion': cuerpo = sel('', POCIONES, v); break;
       case 'efecto_reciente': cuerpo = '<div class="rejilla r2">' + sel('id', C.EFECTOS, v.id) + num('segundos', v.segundos, 'Segundos') + '</div><small>Por ejemplo: beber leche después de que una araña de cueva lo envenene.</small>'; break;
       case 'radio': cuerpo = num('', v, '5') + '<small>Para «Llevar una criatura» y «Construir» (máx. 8).</small>'; break;
+      case 'con_objeto': cuerpo = txt('', v, 'minecraft:elytra') + '<small>Solo cuenta si el jugador lleva este objeto en el inventario (en la prueba de vuelo, se revisa al empezar y al terminar).</small>'; break;
       case 'ranura': cuerpo = sel('', { helmet: 'Cabeza', chestplate: 'Pecho', leggings: 'Piernas', boots: 'Pies', offhand: 'Mano izquierda' }, v); break;
       default: cuerpo = '<small>' + esc(TEXTO_SI_NO[k] || ('Activada: se cumple solo si el jugador está ' + NOMBRE_COND[k].toLowerCase() + '.')) + '</small>';
     }
@@ -460,7 +464,7 @@
     var m = form.mision, av = [];
     form.objetivos.forEach(function (o, i) {
       var id = String(o.objetivo || '').replace(/^minecraft:/, ''), c = o.condiciones || {}, n = 'Objetivo ' + (i + 1) + ': ';
-      if (o.objetivo && o.objetivo.indexOf(':') < 0 && o.objetivo.indexOf('*') < 0 && ['viajar', 'recorrer', 'dormir'].indexOf(o.tipo) < 0) av.push(n + 'el id «' + o.objetivo + '» no tiene prefijo. ¿Quisiste decir «minecraft:' + o.objetivo + '»?');
+      if (o.objetivo && o.objetivo.indexOf(':') < 0 && o.objetivo.indexOf('*') < 0 && ['viajar', 'recorrer', 'dormir', 'cruzar_aros', 'parkour'].indexOf(o.tipo) < 0) av.push(n + 'el id «' + o.objetivo + '» no tiene prefijo. ¿Quisiste decir «minecraft:' + o.objetivo + '»?');
       if (SOLO_NETHER.indexOf(id) >= 0 && c.dimension && c.dimension !== 'nether') av.push(n + 'los ' + C.bonito(id).toLowerCase() + ' aparecen en el Nether, pero la condición pide otra dimensión.');
       if (SOLO_END.indexOf(id) >= 0 && c.dimension && c.dimension !== 'end') av.push(n + 'los ' + C.bonito(id).toLowerCase() + ' aparecen en el End, pero la condición pide otra dimensión.');
       if (id === 'enderman' && c.dimension === 'nether') av.push(n + 'los enderman son raros en el Nether; abundan en el End y de noche en el mundo normal.');
@@ -469,6 +473,12 @@
       if (o.tipo !== 'matar' && c.metodo) av.push(n + 'la forma de matar solo sirve para objetivos de tipo «Matar».');
       if (c.zona && (c.zona.x1 === c.zona.x2 || c.zona.z1 === c.zona.z2)) av.push(n + 'la zona tiene ancho 0. Revisa las esquinas.');
       if (/[,*]/.test(o.objetivo || '') && o.objetivo !== '*' && !String(o.descripcion || '').trim()) av.push(n + 'usa varios ids o comodines: escribe el «Texto para el jugador» para que se entienda.');
+      if (o.tipo === 'cruzar_aros') {
+        var circ = (datos.circuitos || []).find(function (x) { return x.id === String(o.objetivo || '').trim().toLowerCase(); });
+        if (!circ) av.push(n + 'el circuito «' + o.objetivo + '» no existe todavía. Créalo en el juego (mira la pestaña Circuitos).');
+        else if (!circ.aros.length || circ.inicio_x == null) av.push(n + 'el circuito «' + circ.id + '» aún no tiene ' + (circ.inicio_x == null ? 'plataforma de lanzamiento' : 'aros') + '.');
+        if (Number(o.cantidad) !== 1) av.push(n + 'en la prueba de vuelo la cantidad debe ser 1 (completar el circuito una vez).');
+      }
       if (o.tipo === 'construir' && !c.cerca_lugar) av.push(n + 'construir cuenta los bloques alrededor del jugador; agrega «Cerca de un lugar del jugador» para contarlos alrededor de su construcción.');
       if (c.cerca_lugar && c.cerca_lugar.lugar && !form.objetivos.some(function (x) { return x.condiciones && x.condiciones.marca_lugar === c.cerca_lugar.lugar; }) &&
           !datos.misiones.some(function (mm) { return (mm.objetivos || []).some(function (x) { return x.condiciones && x.condiciones.marca_lugar === c.cerca_lugar.lugar; }); }))
@@ -491,7 +501,7 @@
     var av = avisosMision();
     document.getElementById('avisos').innerHTML = av.length ? av.map(function (t) { return '<div class="aviso oro">' + ic('alerta') + '<span>' + esc(t) + '</span></div>'; }).join('') :
       '<div class="aviso">' + ic('check') + '<span>Todo se ve bien.</span></div>';
-    var ctx = C.contexto({ config: datos.config, npcs: datos.npcs, capitulos: datos.capitulos, misiones: datos.misiones, sesion: null, progreso: [] });
+    var ctx = C.contexto({ config: datos.config, npcs: datos.npcs, capitulos: datos.capitulos, misiones: datos.misiones, sesion: null, progreso: [], circuitos: datos.circuitos });
     document.getElementById('vista-previa').innerHTML = C.detalleMision(misionArmada(), ctx, { vistaPrevia: true });
   }
   function validar() {
@@ -689,6 +699,67 @@
         if (r.ok) { aviso('Estrella eliminada.'); await recargar(); pintar(); editorEstrellas(capId); } else aviso(r.motivo, 'error');
       }
       if (b.dataset.eMision) abrirFormMision(b.dataset.eMision);
+    };
+  }
+
+  /* =================== Circuitos (desafíos de vuelo) =================== */
+  function pintarCircuitos(c) {
+    var cs = datos.circuitos || [];
+    var ej = function (t) { return '<span class="nota-npc">' + t + '</span>'; };
+    var pos = function (x, y, z) { return x == null ? '' : Math.floor(x) + ', ' + Math.floor(y) + ', ' + Math.floor(z); };
+    c.innerHTML = titulo('Desafíos', 'Circuitos de aros', 'Las pruebas de vuelo con elytras. Los aros se registran en el juego, parado en cada uno.') +
+      '<section class="perg entrar"><div class="perg-brillo"></div><div class="bloque" style="margin-top:0"><h3>' + ic('info') + ' Cómo armar un circuito</h3><ol class="pasos-circuito">' +
+        '<li>Coloca las piezas con ' + ej('/structure load desafio:aro_estrella_6 ~ ~ ~') + '. Para girarlas agrega ' + ej('90_degrees') + ' (también 180 o 270). Hay aros de 2×2 a 8×8: cuadrado, circulo, rombo, octogono, estrella y corazon; y ' + ej('plataforma_lanzamiento') + ', ' + ej('plataforma_aterrizaje') + ' y ' + ej('altar_guardian') + '.</li>' +
+        '<li>Párate en el bloque de oro de la plataforma de lanzamiento: ' + ej('/scriptevent misiones:circuito_inicio alas') + '</li>' +
+        '<li>En orden, vuela (en creativo) al centro de cada aro, mira hacia donde se cruza y escribe ' + ej('/scriptevent misiones:aro alas') + '. El tamaño del hueco se mide solo.</li>' +
+        '<li>Párate en el oro de la plataforma de aterrizaje: ' + ej('/scriptevent misiones:aterrizaje alas') + ' (opcional: si no hay, termina en el último aro).</li>' +
+        '<li>Revisa con ' + ej('/scriptevent misiones:circuito alas') + ': muestra los aros con partículas. Si te equivocas, ' + ej('/scriptevent misiones:aro_quitar alas') + ' quita el último.</li>' +
+      '</ol><p style="color:var(--tinta-suave);font-size:.9rem">Las elytras están selladas para quien no tiene la etiqueta <b>alas_libres</b> (la da la misión «la prueba del viento»). Los administradores, probadores y quien juega en creativo pueden usarlas.</p></div></section>' +
+      (cs.length ? cs.map(function (k) {
+        var usos = datos.misiones.filter(function (m) { return m.objetivos.some(function (o) { return o.tipo === 'cruzar_aros' && String(o.objetivo).trim().toLowerCase() === k.id; }); });
+        return '<section class="perg entrar circuito" data-circ="' + esc(k.id) + '"><div class="perg-brillo"></div><div class="bloque" style="margin-top:0">' +
+          '<h3>' + ic('aro') + ' ' + esc(k.nombre || k.id) + ' <small style="color:var(--apagado);font-weight:600">· ' + esc(k.id) + '</small></h3>' +
+          '<div class="datos-mision">' +
+            '<div class="dato">' + ic(k.inicio_x != null ? 'check' : 'alerta') + '<span>Lanzamiento: ' + (k.inicio_x != null ? pos(k.inicio_x, k.inicio_y, k.inicio_z) + ' (' + esc(C.DIMENSIONES ? (C.DIMENSIONES[k.dimension] || k.dimension) : k.dimension) + ')' : '<b style="color:var(--rojo)">falta marcarlo</b>') + '</span></div>' +
+            '<div class="dato">' + ic(k.aros.length ? 'check' : 'alerta') + '<span>' + (k.aros.length ? k.aros.length + (k.aros.length === 1 ? ' aro' : ' aros') : '<b style="color:var(--rojo)">Sin aros todavía</b>') + '</span></div>' +
+            '<div class="dato">' + ic('info') + '<span>Aterrizaje: ' + (k.aterrizaje_x != null ? pos(k.aterrizaje_x, k.aterrizaje_y, k.aterrizaje_z) + ' · radio ' + k.aterrizaje_radio + ' <button class="enlace-mini" type="button" data-k-sin-aterrizaje="' + esc(k.id) + '">quitar</button>' : 'ninguno (termina en el último aro)') + '</span></div>' +
+            '<div class="dato">' + ic('pergamino') + '<span>' + (usos.length ? 'Lo usa: ' + usos.map(function (m) { return esc(m.titulo); }).join(', ') : 'Ninguna misión lo usa todavía') + '</span></div>' +
+          '</div>' +
+          '<form class="rejilla r4 f-circuito" data-id="' + esc(k.id) + '" style="margin-top:12px">' +
+            '<label class="campo"><span>Nombre</span><input type="text" name="nombre" value="' + esc(k.nombre) + '"></label>' +
+            '<label class="campo"><span>Segundos por aro</span><input type="number" min="3" max="120" name="segundos_por_aro" value="' + esc(k.segundos_por_aro) + '"></label>' +
+            '<label class="campo"><span>Cohetes prestados</span><input type="number" min="0" max="64" name="cohetes" value="' + esc(k.cohetes) + '"></label>' +
+            '<label class="campo"><span>Radio de aterrizaje</span><input type="number" min="2" max="30" name="aterrizaje_radio" value="' + esc(k.aterrizaje_radio) + '"></label>' +
+            '<div class="acciones" style="grid-column:1/-1;margin-top:0"><button class="boton peq" type="submit">' + ic('check') + 'Guardar</button><button class="boton peligro peq" type="button" data-k-borrar="' + esc(k.id) + '">' + ic('basura') + 'Borrar circuito</button></div>' +
+          '</form>' +
+          (k.aros.length ? '<div class="tabla-aros"><div class="fila-aro cab"><span>#</span><span>Centro</span><span>Hueco</span><span>Se cruza</span><span></span></div>' + k.aros.map(function (a) {
+            return '<div class="fila-aro"><span class="orden-num">' + a.orden + '</span><span>' + Number(a.x) + ', ' + Number(a.y) + ', ' + Number(a.z) + '</span><span>' + Number(a.ancho) + '×' + Number(a.alto) + '</span><span>' + ({ x: 'Este–oeste (X)', y: 'De arriba abajo (Y)', z: 'Norte–sur (Z)' }[a.eje] || a.eje) + '</span>' +
+              '<button class="btn-icono" type="button" title="Quitar aro ' + a.orden + '" data-k-quitar="' + esc(k.id) + '" data-orden="' + a.orden + '" style="color:var(--rojo)">' + ic('basura') + '</button></div>';
+          }).join('') + '</div>' : '') +
+        '</div></section>';
+      }).join('') : '<section class="perg"><p class="vacio">Todavía no hay circuitos. Créalo en el juego con ' + ej('/scriptevent misiones:circuito_inicio alas') + '.</p></section>');
+    c.querySelectorAll('.f-circuito').forEach(function (f) {
+      f.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        var r = await D.guardarCircuito({ id: f.dataset.id, nombre: f.nombre.value.trim(), segundos_por_aro: Number(f.segundos_por_aro.value), cohetes: Number(f.cohetes.value), aterrizaje_radio: Number(f.aterrizaje_radio.value) });
+        if (!(await revisarSesion(r))) return;
+        if (r.ok) { aviso('Circuito guardado. El juego lo usará en unos segundos.'); await recargar(); pintar(); } else aviso(r.motivo || 'No se pudo guardar.', 'error');
+      });
+    });
+    c.onclick = async function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      var r;
+      if (b.dataset.kQuitar) {
+        if (!confirmar('¿Quitar el aro ' + b.dataset.orden + '? Los siguientes se vuelven a numerar.')) return;
+        r = await D.quitarAro(b.dataset.kQuitar, Number(b.dataset.orden));
+      } else if (b.dataset.kSinAterrizaje) {
+        r = await D.quitarAterrizaje(b.dataset.kSinAterrizaje);
+      } else if (b.dataset.kBorrar) {
+        if (!confirmar('¿Borrar el circuito «' + b.dataset.kBorrar + '» con todos sus aros? Las misiones que lo usan dejarán de funcionar hasta que lo vuelvas a crear.')) return;
+        r = await D.borrarCircuito(b.dataset.kBorrar);
+      } else return;
+      if (!(await revisarSesion(r))) return;
+      if (r && r.ok) { aviso('Listo.'); await recargar(); pintar(); } else aviso((r && r.motivo) || 'No se pudo.', 'error');
     };
   }
 

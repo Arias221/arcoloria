@@ -38,6 +38,8 @@
     alerta: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>',
     info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/>',
     corona: '<path d="M4 17l-1-9 5 4 4-7 4 7 5-4-1 9z"/><path d="M4 20h16"/>',
+    alas: '<path d="M12 8c-2-3-5.5-4.5-9-4 .5 5 3 9 9 11.5 6-2.5 8.5-6.5 9-11.5-3.5-.5-7 1-9 4z"/><path d="M12 8v12"/>',
+    aro: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/>',
     panel: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>'
   };
   function ic(nombre, clase) { return '<svg class="icono ' + (clase || '') + '" viewBox="0 0 24 24" aria-hidden="true">' + (ICONOS[nombre] || '') + '</svg>'; }
@@ -71,7 +73,7 @@
     wooden_pickaxe: 'un pico de madera', stone_pickaxe: 'un pico de piedra', iron_pickaxe: 'un pico de hierro', golden_pickaxe: 'un pico de oro', diamond_pickaxe: 'un pico de diamante', netherite_pickaxe: 'un pico de netherita',
     wooden_shovel: 'una pala de madera', iron_shovel: 'una pala de hierro', diamond_shovel: 'una pala de diamante', iron_hoe: 'una azada de hierro', diamond_hoe: 'una azada de diamante',
     iron_helmet: 'un casco de hierro', diamond_helmet: 'un casco de diamante', golden_helmet: 'un casco de oro', leather_helmet: 'un casco de cuero', turtle_helmet: 'un caparazón de tortuga', carved_pumpkin: 'una calabaza tallada',
-    iron_chestplate: 'una pechera de hierro', diamond_chestplate: 'una pechera de diamante', elytra: 'unas élitros', iron_leggings: 'unas grebas de hierro', diamond_leggings: 'unas grebas de diamante',
+    iron_chestplate: 'una pechera de hierro', diamond_chestplate: 'una pechera de diamante', elytra: 'unas elytras', iron_leggings: 'unas grebas de hierro', diamond_leggings: 'unas grebas de diamante',
     iron_boots: 'unas botas de hierro', diamond_boots: 'unas botas de diamante', leather_boots: 'unas botas de cuero', totem_of_undying: 'un tótem de la inmortalidad', torch: 'una antorcha',
     potion: 'una poción', splash_potion: 'una poción arrojadiza', milk_bucket: 'un cubo de leche', water_bucket: 'un cubo de agua', goat_horn: 'un cuerno de cabra', spyglass: 'un catalejo',
     compass: 'una brújula', map: 'un mapa', empty_map: 'un mapa vacío', clock: 'un reloj', name_tag: 'una etiqueta de nombre', lead: 'una rienda', saddle: 'una silla de montar', boat: 'un bote', ender_eye: 'un ojo de ender'
@@ -128,7 +130,7 @@
   var VERBOS = {
     matar: 'Derrota a', romper: 'Rompe', colocar: 'Coloca', usar: 'Usa', interactuar: 'Interactúa con', consumir: 'Come o bebe', obtener: 'Consigue',
     vestir: 'Ponte', visitar: 'Visita', dormir: 'Duerme', escoltar: 'Lleva contigo a', criar: 'Haz que nazca', viajar: 'Viaja a',
-    recorrer: 'Recorre', guardar: 'Guarda', construir: 'Construye con', apagar: 'Apaga'
+    recorrer: 'Recorre', guardar: 'Guarda', construir: 'Construye con', apagar: 'Apaga', cruzar_aros: 'Cruza los aros de', parkour: 'Completa el parkour'
   };
   var VEHICULOS = { boat: 'en bote', chest_boat: 'en bote', minecart: 'en vagoneta', horse: 'a caballo', donkey: 'en burro', mule: 'en mula', camel: 'en camello', pig: 'en cerdo', strider: 'en strider', llama: 'en llama' };
   var POCIONES = {
@@ -184,6 +186,8 @@
       case 'criar': return 'Haz que ' + (n === 1 ? 'nazca 1 ' : 'nazcan ' + n + ' ') + nombreEntidad(o.objetivo, n) + ' bebé';
       case 'escoltar': return 'Lleva contigo a ' + n + ' ' + nombreEntidad(o.objetivo, n);
       case 'guardar': return 'Guarda ' + nombreObjetivo(o) + ' en un cofre';
+      case 'cruzar_aros': return 'Cruza todos los aros de la prueba de vuelo, en orden';
+      case 'parkour': return 'Sube por el parkour hasta el último salto';
       case 'construir': var nb = nombreCosa(o.objetivo, n); return 'Construye con al menos ' + n + ' ' + (/^(bloques|troncos|tablas|ladrillos|paneles|faroles|velas)/.test(nb) ? nb : 'bloques de ' + nb);
     }
     return (VERBOS[o.tipo] || 'Completa') + ' ' + nombreObjetivo(o);
@@ -237,6 +241,7 @@
     if (c.dias_seguidos) f.push('en días seguidos');
     else if (c.dias_distintos) f.push('en días distintos');
     if (c.marca_lugar) f.push('aquí quedará tu ' + String(c.marca_lugar).replace(/_/g, ' '));
+    if (c.con_objeto) f.push('llevando ' + (COSAS[limpiarId(c.con_objeto)] || nombreCosa(c.con_objeto, 1)) + ' en el inventario');
     return f;
   }
   function romano(n) { return ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][Number(n)] || String(n); }
@@ -365,12 +370,33 @@
     if (src && !/\.(png|jpg|jpeg|webp|gif|svg)$/i.test(src) && !/^https?:/i.test(src)) src += '.png';
     return '<img class="icono-item" src="' + esc(src || RESPALDO) + '" alt="' + esc(alt || '') + '" loading="lazy" onerror="this.onerror=null;this.src=Comun.RESPALDO">';
   }
+  function etiquetaCategoria(m, cap, larga) {
+    if (m.categoria === 'historia') return '<span class="etq historia">' + ic('libro') + (cap ? 'Capítulo ' + cap.orden + (larga ? ' · ' + esc(cap.titulo) : '') : 'Historia') + '</span>';
+    if (m.categoria === 'desafio') return '<span class="etq desafio">' + ic('alas') + 'Desafío</span>';
+    return '<span class="etq independiente">' + ic('estrella') + 'Independiente</span>';
+  }
+  function circuitoDe(o, d) { return d && d.circuitos ? d.circuitos.find(function (c) { return c.id === String(o.objetivo || '').trim().toLowerCase(); }) : null; }
+  function textoCircuito(o, d) {
+    var c = circuitoDe(o, d);
+    if (!c) return '';
+    return (c.aros.length ? c.aros.length + ' aros · ' : '') + c.segundos_por_aro + ' s para llegar a cada uno · ' + c.cohetes + ' cohetes prestados' +
+      (c.inicio_x != null ? ' · plataforma en ' + Math.floor(c.inicio_x) + ', ' + Math.floor(c.inicio_y) + ', ' + Math.floor(c.inicio_z) + (c.dimension !== 'overworld' ? ' (' + DIMS[c.dimension] + ')' : '') : '');
+  }
   function etiquetaEstado(e) { return e && e.texto ? '<span class="estado ' + e.clave + '">' + (e.clave === 'bloqueada' ? ic('candado') : '') + esc(e.texto) + '</span>' : ''; }
-  function barras(m, p) {
+  function barras(m, p, d) {
     return m.objetivos.map(function (o) {
       var actual = Math.min(o.cantidad, Number((p && p.avance && p.avance[o.id]) || 0));
-      var pct = Math.round(actual / o.cantidad * 100);
-      return '<div class="objetivo-prog"><div class="fila"><span>' + esc(textoObjetivo(o)) + '</span><b>' + actual + ' / ' + o.cantidad + '</b></div><div class="barra-prog" role="progressbar" aria-valuemin="0" aria-valuemax="' + o.cantidad + '" aria-valuenow="' + actual + '"><i style="width:' + pct + '%"></i></div></div>';
+      var tope = o.cantidad, texto = actual + ' / ' + o.cantidad, extra = '';
+      // Prueba de vuelo: la barra muestra los aros del mejor intento
+      var c = o.tipo === 'cruzar_aros' ? circuitoDe(o, d) : null;
+      if (c && c.aros.length) {
+        tope = c.aros.length;
+        actual = actual >= o.cantidad ? tope : Math.min(tope, Number((p && p.avance && p.avance['_mejor' + o.id]) || 0));
+        texto = actual + ' / ' + tope + ' aros';
+        extra = '<small class="nota-barra">' + (actual >= tope ? '¡Prueba superada!' : 'Tu mejor intento') + '</small>';
+      }
+      var pct = Math.round(actual / tope * 100);
+      return '<div class="objetivo-prog"><div class="fila"><span>' + esc(textoObjetivo(o)) + '</span><b>' + texto + '</b></div><div class="barra-prog" role="progressbar" aria-valuemin="0" aria-valuemax="' + tope + '" aria-valuenow="' + actual + '"><i style="width:' + pct + '%"></i></div>' + extra + '</div>';
     }).join('');
   }
   function tarjetaMision(m, d) {
@@ -378,9 +404,9 @@
     var cap = m.categoria === 'historia' ? d.capitulos.find(function (c) { return c.id === m.capitulo_id; }) : null;
     return '<article class="perg tarjeta entrar" tabindex="0" role="link" data-mision="' + esc(m.id) + '" aria-label="' + esc(m.titulo) + '"><div class="perg-brillo"></div>' +
       '<div class="tarjeta-cab">' + imgIcono(m.icono, '') + '<div><h3>' + esc(m.titulo) + '</h3>' + (npc ? '<p class="npc">Te la da ' + esc(npc.nombre) + '</p>' : '') + '</div></div>' +
-      '<div class="etiquetas"><span class="etq ' + m.categoria + '">' + (m.categoria === 'historia' ? ic('libro') + (cap ? 'Capítulo ' + cap.orden : 'Historia') : ic('estrella') + 'Independiente') + '</span>' + etiquetaEstado(e) + '</div>' +
+      '<div class="etiquetas">' + etiquetaCategoria(m, cap) + etiquetaEstado(e) + '</div>' +
       '<p class="desc">' + esc(m.descripcion) + '</p>' +
-      (e.clave === 'aceptada' ? barras(m, e.progreso) : '') +
+      (e.clave === 'aceptada' ? barras(m, e.progreso, d) : '') +
       (m.recompensa_texto ? '<div class="recompensa">' + ic('regalo') + '<span>Recompensa: <b>' + esc(m.recompensa_texto) + '</b></span></div>' : '') + '</article>';
   }
   function detalleMision(m, d, opciones) {
@@ -390,16 +416,18 @@
     var reqs = requisitos(m, opciones.vistaPrevia ? Object.assign({}, d, { sesion: null }) : d);
     var html = '<section class="perg entrar"><div class="perg-brillo"></div>' +
       '<div class="detalle-cab">' + imgIcono(m.icono, '') + '<div><h2>' + esc(m.titulo || 'Misión sin título') + '</h2>' + (m.requiere_npc === false ? '<p class="npc">No pide NPC: acéptala aquí o con /misiones</p>' : npc ? '<p class="npc">Te la da ' + esc(npc.nombre) + (npc.x != null ? ' · ' + esc(textoUbicacion(npc)) : '') + '</p>' : '') + '</div></div>' +
-      '<div class="etiquetas" style="margin-top:12px"><span class="etq ' + m.categoria + '">' + (m.categoria === 'historia' ? ic('libro') + (cap ? 'Capítulo ' + cap.orden + ' · ' + esc(cap.titulo) : 'Historia') : ic('estrella') + 'Independiente') + '</span>' + etiquetaEstado(e) + '</div>' +
+      '<div class="etiquetas" style="margin-top:12px">' + etiquetaCategoria(m, cap, true) + etiquetaEstado(e) + '</div>' +
       (m.descripcion ? '<p style="margin-top:14px;font-size:1.02rem">' + esc(m.descripcion) + '</p>' : '') +
-      '<div class="bloque"><h3>Objetivos</h3>' + (e.clave === 'aceptada' ? '<div class="datos-mision">' + barras(m, e.progreso) + '</div>' :
+      '<div class="bloque"><h3>Objetivos</h3>' + (e.clave === 'aceptada' ? '<div class="datos-mision">' + barras(m, e.progreso, d) + '</div>' :
         '<ol class="lista-objetivos">' + (m.objetivos || []).map(function (o, i) {
           var fr = frasesCondiciones(o.condiciones);
+          if (o.tipo === 'cruzar_aros' && textoCircuito(o, d)) fr = fr.concat([textoCircuito(o, d)]);
           return '<li><span class="num">' + (i + 1) + '</span><div><b>' + esc(textoObjetivo(o)) + '</b>' + (fr.length ? '<div class="condiciones">' + fr.map(function (t) { return '<span class="cond">' + esc(t) + '</span>'; }).join('') + '</div>' : '') + '</div></li>';
         }).join('') + '</ol>') + '</div>' +
       '<div class="bloque"><h3>Detalles</h3><div class="datos-mision">' +
         '<div class="dato">' + ic('repetir') + '<span>' + esc(textoRepeticion(m)) + '</span></div>' +
         (m.tiempo_limite_seg ? '<div class="dato">' + ic('reloj_arena') + '<span>Tienes ' + esc(textoDuracion(m.tiempo_limite_seg)) + ' para completarla</span></div>' : '<div class="dato">' + ic('reloj') + '<span>Sin tiempo límite</span></div>') +
+        (m.objetivos || []).filter(function (o) { return o.tipo === 'cruzar_aros' && textoCircuito(o, d); }).map(function (o) { return '<div class="dato">' + ic('aro') + '<span>Prueba de vuelo: ' + esc(textoCircuito(o, d)) + '. Agáchate en la plataforma para empezar.</span></div>'; }).join('') +
         (reqs.length ? reqs.map(function (r) { return '<div class="dato">' + ic(r.ok === true ? 'check' : 'candado') + '<span>' + esc(r.texto) + (r.ok === true ? ' ✓' : '') + '</span></div>'; }).join('') : '') +
       '</div></div>' +
       (m.recompensa_texto ? '<div class="bloque"><h3>Recompensa</h3><div class="recompensa">' + ic('regalo') + '<span><b>' + esc(m.recompensa_texto) + '</b></span></div></div>' : '');
@@ -456,7 +484,7 @@
     ic: ic, SELLO: SELLO, esc: esc, bonito: bonito, RESPALDO: RESPALDO, imgIcono: imgIcono,
     textoObjetivo: textoObjetivo, frasesCondiciones: frasesCondiciones, textoRepeticion: textoRepeticion, textoDuracion: textoDuracion,
     contexto: contexto, npcDe: npcDe, estadoMision: estadoMision, requisitos: requisitos, barras: barras,
-    tarjetaMision: tarjetaMision, detalleMision: detalleMision, etiquetaEstado: etiquetaEstado,
+    tarjetaMision: tarjetaMision, detalleMision: detalleMision, etiquetaEstado: etiquetaEstado, etiquetaCategoria: etiquetaCategoria, textoCircuito: textoCircuito,
     inicioDelDia: inicioDelDia, cuandoAmigable: cuandoAmigable,
     iniciarChispas: iniciarChispas, iniciarNiebla: iniciarNiebla, toast: toast, cargando: cargando, selectorServidor: selectorServidor,
     textoUbicacion: textoUbicacion, ENTIDADES: ENTIDADES, METODOS: METODOS, ENCANTAMIENTOS: ENCANTAMIENTOS, EFECTOS: EFECTOS, BIOMAS: BIOMAS,

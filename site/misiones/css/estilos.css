@@ -557,3 +557,18 @@ select.filtro option { background: #2A1D22; }
   .pr-caja b { font-size: 1.3rem; }
   .pr-caja span { font-size: .66rem; }
 }
+
+/* ---------- Desafíos y circuitos ---------- */
+.etq.desafio { color: #A8E6FF; border-color: rgba(120, 200, 255, .45); background: rgba(90, 170, 240, .14); }
+.nota-barra { display: block; margin-top: 4px; font-size: .78rem; color: var(--tinta-suave); }
+.pasos-circuito { margin: 8px 0 10px; padding-left: 20px; display: grid; gap: 8px; color: var(--tinta-suave); font-size: .92rem; }
+.pasos-circuito li { overflow-wrap: anywhere; }
+.circuito h3 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tabla-aros { margin-top: 14px; display: grid; gap: 6px; }
+.fila-aro { display: grid; grid-template-columns: 38px minmax(0, 1.4fr) minmax(0, .7fr) minmax(0, 1.2fr) 36px; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 12px; background: rgba(0, 0, 0, .18); font-size: .9rem; }
+.fila-aro.cab { background: none; color: var(--apagado); font-size: .76rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
+.enlace-mini { background: none; border: 0; color: var(--oro); text-decoration: underline; cursor: pointer; font: inherit; padding: 0 2px; }
+@media (max-width: 560px) {
+  .fila-aro { grid-template-columns: 30px minmax(0, 1fr) 50px 36px; }
+  .fila-aro > span:nth-child(4) { display: none; }
+}

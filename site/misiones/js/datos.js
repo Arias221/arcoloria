@@ -163,6 +163,21 @@
       return (r.data || []).map(normMision);
     } catch (e) { aviso(e); return []; }
   }
+  /* Circuitos de aros (desafíos). Si la base aún no los tiene, se devuelve una lista vacía sin avisar. */
+  async function listarCircuitos() {
+    try {
+      var r = await Promise.all([
+        sb.from('circuitos').select('*').eq('servidor', servidor).order('id'),
+        sb.from('aros').select('circuito_id, orden, x, y, z, eje, ancho, alto').eq('servidor', servidor).order('orden')
+      ]);
+      if (r[0].error) return [];
+      var aros = r[1].data || [];
+      return (r[0].data || []).map(function (c) {
+        c.aros = aros.filter(function (a) { return a.circuito_id === c.id; });
+        return c;
+      });
+    } catch (e) { return []; }
+  }
   async function obtenerMision(id) {
     try {
       var r = await sb.from('misiones').select('*, objetivos(*)').eq('servidor', servidor).eq('id', id).maybeSingle();
@@ -398,6 +413,22 @@
     var no = await exigirAdmin(); if (no) return no;
     return rpc('admin_guardar_estrella', { p_servidor: servidor, p_estrella: e, p_id_original: idOriginal || null });
   }
+  async function guardarCircuito(c) {
+    var no = await exigirAdmin(); if (no) return no;
+    return rpc('admin_guardar_circuito', { p_servidor: servidor, p_circuito: c });
+  }
+  async function quitarAro(circuitoId, orden) {
+    var no = await exigirAdmin(); if (no) return no;
+    return rpc('admin_quitar_aro', { p_servidor: servidor, p_circuito: circuitoId, p_orden: orden });
+  }
+  async function quitarAterrizaje(circuitoId) {
+    var no = await exigirAdmin(); if (no) return no;
+    return rpc('admin_quitar_aterrizaje', { p_servidor: servidor, p_circuito: circuitoId });
+  }
+  async function borrarCircuito(circuitoId) {
+    var no = await exigirAdmin(); if (no) return no;
+    return rpc('admin_borrar_circuito', { p_servidor: servidor, p_circuito: circuitoId });
+  }
   async function eliminarEstrella(id) {
     var no = await exigirAdmin(); if (no) return no;
     return rpc('admin_eliminar_estrella', { p_servidor: servidor, p_id: id });
@@ -442,6 +473,7 @@
     guardarNpc: guardarNpc, eliminarNpc: eliminarNpc, guardarConfiguracion: guardarConfiguracion,
     copiarMision: copiarMision, copiarCapitulo: copiarCapitulo,
     listarEstrellas: listarEstrellas, guardarEstrella: guardarEstrella, eliminarEstrella: eliminarEstrella, enlazarEstrella: enlazarEstrella,
+    listarCircuitos: listarCircuitos, guardarCircuito: guardarCircuito, quitarAro: quitarAro, quitarAterrizaje: quitarAterrizaje, borrarCircuito: borrarCircuito,
     pruebasListar: pruebasListar, esProbador: esProbador, borrarPruebas: borrarPruebas,
     reiniciarDatosSimulados: reiniciarDatosSimulados
   };
