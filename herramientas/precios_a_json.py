@@ -1,6 +1,9 @@
-"""Convierte el Excel de precios de Arcoloria en site/mercado/precios.json.
+"""Convierte los precios de Arcoloria en site/mercado/precios.json.
 
-Uso:  python3 herramientas/precios_a_json.py Precios.xlsx
+Uso:  python3 herramientas/precios_a_json.py Precios.xlsx [--pct 20]
+      python3 herramientas/precios_a_json.py Calculadora_de_precios_Arcoloria.html [--pct 20]
+Con la calculadora (.html) se toman sus datos tal cual; las armaduras de animales conservan
+el nivel, el material y la protección que ya estaban en precios.json.
 Hojas que lee: «Minecraft (base)», «World Utilities», «Crops & Farms (Nubelia)»,
 «Animal Armor (Solune)» y «Land Claims» (porcentaje y tamaño máximo).
 """
@@ -58,6 +61,39 @@ def main(ruta):
     with open(destino, "w", encoding="utf-8") as f: json.dump(datos, f, ensure_ascii=False, separators=(",", ":"))
     print(f"{len(items)} precios guardados en site/mercado/precios.json (protección al {pct} %)")
 
+def desde_calculadora(ruta, pct):
+    html = open(ruta, encoding="utf-8").read()
+    m = re.search(r"var D=(\{.*?\});\n", html)
+    if not m: raise SystemExit("No encontré los datos (var D=…) dentro de la calculadora.")
+    D = json.loads(m.group(1))
+    destino = os.path.join(os.path.dirname(__file__), "..", "site", "mercado", "precios.json")
+    previo = {}
+    try:
+        for it in json.load(open(destino, encoding="utf-8"))["items"]:
+            if it["g"] == "aa": previo[it["n"]] = it
+    except FileNotFoundError: pass
+    items = []
+    for it in D["items"]:
+        it = {k: it[k] for k in ("g", "c", "n", "u", "q", "s", "a", "b", "t")}
+        if it["g"] == "aa" and it["n"] in previo:
+            it["c"] = previo[it["n"]]["c"]
+            if "d" in previo[it["n"]]: it["d"] = previo[it["n"]]["d"]
+        items.append(it)
+    datos = {"actualizado": datetime.date.today().isoformat(), "pct": pct if pct is not None else D.get("pct", 10),
+             "max": D.get("max", 300), "grupos": GRUPOS, "servidores": SERVIDORES, "items": items}
+    with open(destino, "w", encoding="utf-8") as f: json.dump(datos, f, ensure_ascii=False, separators=(",", ":"))
+    print(f"{len(items)} precios guardados en site/mercado/precios.json (protección al {datos['pct']} %)")
+
 if __name__ == "__main__":
-    if len(sys.argv) != 2: raise SystemExit(__doc__)
-    main(sys.argv[1])
+    args = sys.argv[1:]; pct = None
+    if "--pct" in args:
+        i = args.index("--pct"); pct = float(args[i + 1]); pct = int(pct) if pct.is_integer() else pct; del args[i:i + 2]
+    if len(args) != 1: raise SystemExit(__doc__)
+    if args[0].lower().endswith((".html", ".htm")): desde_calculadora(args[0], pct)
+    else:
+        main(args[0])
+        if pct is not None:
+            destino = os.path.join(os.path.dirname(__file__), "..", "site", "mercado", "precios.json")
+            d = json.load(open(destino, encoding="utf-8")); d["pct"] = pct
+            json.dump(d, open(destino, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+            print(f"Protección de terrenos al {pct} %")
