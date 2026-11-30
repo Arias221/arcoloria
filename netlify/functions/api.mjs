@@ -42,7 +42,8 @@ const DEFAULT_DATA = {
         { name: "Animal Armor+", desc: "Armaduras con poderes", img: "img/addons/animal-armor.jpg", link: "guias/guia-animal-armor.html" },
         { name: "Block Furniture", desc: "Muebles y decoración", img: "img/addons/block-furniture.jpg", link: "guias/guia-block-furniture.html" },
         { name: "Ribbits", desc: "Ranitas de los pantanos", img: "img/addons/ribbits.jpg", link: "guias/guia-ribbits.html" },
-        { name: "Matrimonios", desc: "Anillos, bodas y poderes en pareja", img: "img/addons/matrimonios.jpg", link: "guias/guia-matrimonios.html" }
+        { name: "Matrimonios", desc: "Anillos, bodas y poderes en pareja", img: "img/addons/matrimonios.jpg", link: "guias/guia-matrimonios.html" },
+        { name: "Cocina", desc: "Recetas, horno y postres", img: "img/addons/cocina.jpg", link: "guias/guia-cocina.html" }
       ],
       systems: [], kits: []
     }
